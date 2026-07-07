@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>智能靶环训练系统</title>
+<style>
+/* ============ CSS 变量：主题切换 ============ */
+:root {
+  --bg: #ffffff;
+  --fg: #24292f;
+  --card: #f6f8fa;
+  --border: #d0d7de;
+  --accent: #0969da;
+  --muted: #57606a;
+  --danger: #cf222e;
+  --success: #1a7f37;
+  --highlight: #cf222e;
+}
+:root.dark {
+  --bg: #0d1117;
+  --fg: #c9d1d9;
+  --card: #161b22;
+  --border: #30363d;
+  --accent: #58a6ff;
+  --muted: #8b949e;
+  --danger: #f85149;
+  --success: #3fb950;
+  --highlight: #f85149;
+}
+
+/* ============ 全局样式 ============ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--fg);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.15s;
+}
+button:hover { background: var(--border); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary:hover { opacity: 0.9; background: var(--accent); }
+button.danger { color: var(--danger); }
+input, select {
+  font-family: inherit;
+  font-size: 13px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg);
+  border-radius: 6px;
+  outline: none;
+}
+input:focus, select:focus { border-color: var(--accent); }
+
+/* ============ 顶部连接栏 ============ */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.topbar .title {
+  font-weight: 600;
+  font-size: 15px;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+.conn-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+#ipInput { width: 160px; }
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  display: inline-block;
+}
+.status-dot.connected { background: var(--success); }
+.status-dot.error { background: var(--danger); }
+.status-text { font-size: 12px; color: var(--muted); }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.sound-check { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+
+/* ============ Tab 导航 ============ */
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+  position: sticky;
+  top: 57px;
+  z-index: 90;
+}
+.tab {
+  padding: 10px 18px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+}
+.tab.active {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.tab:hover { color: var(--fg); background: transparent; }
+
+/* ============ 主内容区 ============ */
+.content { padding: 16px; max-width: 1200px; margin: 0 auto; }
+.page { display: none; }
+.page.active { display: block; }
+
+/* ============ 卡片 ============ */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* ============ 网格布局 ============ */
+.grid { display: grid; gap: 14px; }
+.grid-2 { grid-template-columns: repeat(2, 1fr); }
+.grid-3 { grid-template-columns: repeat(3, 1fr); }
+.grid-5 { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 768px) {
+  .grid-2, .grid-3, .grid-5 { grid-template-columns: 1fr; }
+  .topbar { padding: 8px 10px; }
+  .content { padding: 10px; }
+}
+
+/* ============ 大字分数显示 ============ */
+.score-big {
+  font-size: 42px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--fg);
+}
+.score-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.score-best { font-size: 18px; color: var(--success); margin-top: 8px; }
+
+/* ============ 环卡片 ============ */
+.ring-card {
+  text-align: center;
+  padding: 10px 6px;
+}
+.ring-card .ring-num {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.ring-card .ring-score {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.ring-card .ring-count {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.ring-card.active {
+  border-color: var(--highlight);
+  background: var(--bg);
+}
+
+/* ============ Canvas ============ */
+canvas { display: block; max-width: 100%; }
+.target-wrap { display: flex; justify-content: center; align-items: center; }
+
+/* ============ 日志列表 ============ */
+.log-list {
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+  font-size: 13px;
+}
+.log-list li {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+}
+.log-list li:last-child { border-bottom: none; }
+.log-ring { font-weight: 600; }
+.log-time { color: var(--muted); font-size: 12px; }
+
+/* ============ 表格 ============ */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th, td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--card);
+}
+tr:hover td { background: var(--card); }
+
+/* ============ 计时器 ============ */
+.timer {
+  font-size: 24px;
+  font-weight: 700;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  color: var(--accent);
+}
+
+/* ============ 统计卡片 ============ */
+.stat-card { text-align: center; }
+.stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--fg);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* ============ 扫码模态框 ============ */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+.modal-mask.show { display: flex; }
+.modal {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  max-width: 90vw;
+}
+.modal video, .modal canvas {
+  width: 320px;
+  max-width: 80vw;
+  height: auto;
+  border: 1px solid var(--border);
+}
+.modal-close { margin-top: 10px; }
+
+/* ============ 工具栏 ============ */
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+.toolbar select { min-width: 120px; }
+.spacer { flex: 1; }
+
+/* ============ 选手切换 ============ */
+.player-switch { display: flex; gap: 6px; align-items: center; }
+
+/* ============ 确认弹窗 ============ */
+.confirm-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 300;
+}
+.confirm-mask.show { display: flex; }
+.confirm-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  max-width: 360px;
+  text-align: center;
+}
+.confirm-box p { margin-bottom: 16px; }
+.confirm-box button { margin: 0 6px; }
+
+/* ============ 提示信息 ============ */
+.empty-tip { color: var(--muted); text-align: center; padding: 20px; font-size: 13px; }
+
+/* ============ 训练模式 ============ */
+.train-result-title {
+  font-size: 16px;
+  font-weight: 600;
+  text-align: center;
+  margin-bottom: 12px;
+  color: var(--fg);
+}
+
+/* ============ 规则弹窗 ============ */
+.rule-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 250;
+}
+.rule-mask.show { display: flex; }
+.rule-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  max-width: 420px;
+  width: 90vw;
+}
+.rule-box h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+  color: var(--fg);
+}
+.rule-box ul {
+  list-style: none;
+  margin-bottom: 16px;
+}
+.rule-box ul li {
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--fg);
+  line-height: 1.6;
+}
+.rule-box .rule-actions {
+  text-align: center;
+}
+.rule-box .rule-actions button { margin: 0 6px; }
+</style>
+</head>
+<body>
+
+<!-- ============ 顶部连接栏 ============ -->
+<div class="topbar">
+  <span class="title">智能靶环训练系统</span>
+  <div class="conn-group">
+    <input id="ipInput" type="text" placeholder="设备 IP 地址" />
+    <select id="ipHistory" title="历史记录">
+      <option value="">历史</option>
+    </select>
+    <button id="connectBtn" class="primary">连接</button>
+    <button id="scanBtn" title="扫码连接">扫码</button>
+    <span class="status-dot" id="statusDot"></span>
+    <span class="status-text" id="statusText">未连接</span>
+  </div>
+  <div class="topbar-right">
+    <label class="sound-check">
+      <input type="checkbox" id="soundToggle" checked /> 音效
+    </label>
+    <button class="icon-btn" id="themeBtn" title="切换主题">浅色</button>
+  </div>
+</div>
+
+<!-- ============ Tab 导航 ============ -->
+<div class="tabs">
+  <button class="tab active" data-tab="live">实时训练</button>
+  <button class="tab" data-tab="analysis">数据分析</button>
+  <button class="tab" data-tab="players">选手管理</button>
+</div>
+
+<!-- ============ 主内容区 ============ -->
+<div class="content">
+
+  <!-- ====== Tab 1: 实时训练 ====== -->
+  <div class="page active" id="page-live">
+    <!-- ====== 训练模式 ====== -->
+    <div class="card" id="trainCard">
+      <div class="card-title">训练模式</div>
+      <div class="toolbar">
+        <button id="trainStartBtn" class="primary" disabled>开始训练</button>
+        <button id="trainFinishBtn" class="danger" disabled>结束训练</button>
+      </div>
+      <!-- 训练状态面板 -->
+      <div id="trainStatePanel" style="display:none;">
+        <div class="grid grid-3">
+          <div class="card stat-card">
+            <div class="stat-value" id="trainRemaining">10 / 10</div>
+            <div class="stat-label">剩余</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value" id="trainShotIndex">第 1 次射击</div>
+            <div class="stat-label">当前</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value" id="trainScore">0</div>
+            <div class="stat-label">本轮总分</div>
+          </div>
+        </div>
+      </div>
+      <!-- 训练结果摘要 -->
+      <div id="trainResultPanel" style="display:none;">
+        <div class="train-result-title">训练结束</div>
+        <div class="grid grid-3">
+          <div class="card stat-card">
+            <div class="stat-value" id="resultScore">0</div>
+            <div class="stat-label">本轮总分</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value" id="resultHits">0 / 10</div>
+            <div class="stat-label">命中次数</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-value" id="resultRate">0%</div>
+            <div class="stat-label">命中率</div>
+          </div>
+        </div>
+        <div style="margin-top:12px; text-align:center;">
+          <button id="trainAgainBtn" class="primary">再来一轮</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <!-- 靶环图 -->
+      <div class="card">
+        <div class="card-title">靶环实况</div>
+        <div class="target-wrap">
+          <canvas id="targetCanvas" width="300" height="300"></canvas>
+        </div>
+      </div>
+      <!-- 分数显示 -->
+      <div class="card">
+        <div class="card-title">当前分数</div>
+        <div class="score-big" id="currentScore">0</div>
+        <div class="score-label">当前得分</div>
+        <div class="score-best" id="bestScore">最佳: 0</div>
+        <div style="margin-top:14px;">
+          <div class="score-label">训练计时</div>
+          <div class="timer" id="timerDisplay">00:00</div>
+        </div>
+        <div class="toolbar" style="margin-top:14px;">
+          <button id="undoBtn">撤销上次</button>
+          <button id="resetBtn" class="danger">清零当前</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 各环命中卡片 -->
+    <div class="card">
+      <div class="card-title">各环命中</div>
+      <div class="grid grid-5" id="ringCards"></div>
+    </div>
+
+    <!-- 选手切换与排行 -->
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-title">选手切换</div>
+        <div class="player-switch">
+          <select id="playerSelect" style="flex:1;"></select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">汇总排行</div>
+        <table>
+          <thead><tr><th>选手</th><th>当前分</th><th>最佳</th><th>总命中</th></tr></thead>
+          <tbody id="rankBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 最近命中日志 -->
+    <div class="card">
+      <div class="card-title">最近命中</div>
+      <ul class="log-list" id="hitLog">
+        <li class="empty-tip">暂无命中记录</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ====== Tab 2: 数据分析 ====== -->
+  <div class="page" id="page-analysis">
+    <div class="card">
+      <div class="card-title">命中分布柱状图</div>
+      <canvas id="barCanvas" width="600" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">累计得分折线图</div>
+      <canvas id="lineCanvas" width="600" height="220"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-title">训练统计</div>
+      <div class="grid grid-3" id="statCards"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">分布占比</div>
+      <table>
+        <thead><tr><th>环号</th><th>分值</th><th>命中次数</th><th>占比</th></tr></thead>
+        <tbody id="distBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ====== Tab 3: 选手管理 ====== -->
+  <div class="page" id="page-players">
+    <div class="card">
+      <div class="card-title">添加选手</div>
+      <div class="toolbar">
+        <input id="newPlayerName" type="text" placeholder="选手姓名" style="flex:1;" />
+        <button id="addPlayerBtn" class="primary">添加</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">选手列表</div>
+      <table>
+        <thead><tr><th>选手</th><th>当前分</th><th>历史最佳</th><th>总命中</th><th>操作</th></tr></thead>
+        <tbody id="playerTableBody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">数据导出</div>
+      <div class="toolbar">
+        <button id="exportBtn" class="primary">导出 CSV (Excel 兼容)</button>
+        <div class="spacer"></div>
+        <button id="clearAllBtn" class="danger">清空所有选手</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============ 扫码模态框 ============ -->
+<div class="modal-mask" id="scanModal">
+  <div class="modal">
+    <div class="card-title">扫描二维码</div>
+    <video id="scanVideo" autoplay playsinline></video>
+    <canvas id="scanCanvas" style="display:none;"></canvas>
+    <div style="margin-top:10px; display:flex; gap:8px;">
+      <button class="modal-close" id="scanCloseBtn">关闭</button>
+    </div>
+    <div class="empty-tip" id="scanTip" style="padding:8px;">正在识别...</div>
+  </div>
+</div>
+
+<!-- ============ 确认弹窗 ============ -->
+<div class="confirm-mask" id="confirmMask">
+  <div class="confirm-box">
+    <p id="confirmText">确认操作?</p>
+    <button id="confirmYes" class="danger">确认</button>
+    <button id="confirmNo">取消</button>
+  </div>
+</div>
+
+<!-- ============ 训练规则弹窗 ============ -->
+<div class="rule-mask" id="ruleMask">
+  <div class="rule-box">
+    <h3>训练规则</h3>
+    <ul>
+      <li>- 共 10 次射击机会</li>
+      <li>- 每次射击时限 5 秒</li>
+      <li>- 命中计分：环1=10分，环2=8分，环3=6分，环4=4分，环5=2分</li>
+      <li>- 5 秒内未命中判脱靶，得 0 分</li>
+      <li>- 每次射击前有语音提示"开始射击"</li>
+    </ul>
+    <div class="rule-actions">
+      <button id="ruleConfirmBtn" class="primary">确认开始</button>
+      <button id="ruleCancelBtn">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==================== 全局状态 ==================== */
+const state = {
+  ip: '',                // 当前设备 IP
+  ws: null,              // WebSocket 实例
+  connected: false,      // 连接状态
+  stateData: {           // 设备状态数据
+    player: '',
+    index: 0,
+    score: 0,
+    bestScore: 0,
+    totalHits: 0,
+    ringCounts: [0,0,0,0,0],
+    history: []
+  },
+  players: [],           // 选手列表
+  timerStart: 0,         // 计时器开始时间
+  timerRunning: false,   // 计时器是否运行
+  timerInterval: null,   // 计时器定时器
+  highlightRing: 0,      // 当前高亮环
+  highlightTimeout: null,// 高亮清除定时器
+  reconnectTimer: null,  // 重连定时器
+  scanStream: null,      // 扫码视频流
+  scanRunning: false,    // 扫码是否运行
+  // 训练模式状态
+  trainState: 0,         // 0=idle, 1=running, 2=finished
+  shotIndex: 0,          // 当前第几次射击
+  remainingShots: 10,    // 剩余射击次数
+  trainTotalScore: 0,    // 本轮总分
+  trainHitCount: 0,      // 命中次数
+  connecting: false       // 连接中标志（防重复点击）
+};
+
+// 环号对应分值（环1 最内=10 分,环5 最外=2 分）
+const RING_SCORES = [10, 8, 6, 4, 2];
+
+/* ==================== localStorage 持久化 ==================== */
+const storage = {
+  getTheme() { return localStorage.getItem('st_theme') || 'light'; },
+  setTheme(t) { localStorage.setItem('st_theme', t); },
+  getSound() { return localStorage.getItem('st_sound') !== '0'; },
+  setSound(on) { localStorage.setItem('st_sound', on ? '1' : '0'); },
+  getIpHistory() {
+    try { return JSON.parse(localStorage.getItem('st_ip_history') || '[]'); }
+    catch(e) { return []; }
+  },
+  addIpHistory(ip) {
+    let list = storage.getIpHistory().filter(x => x !== ip);
+    list.unshift(ip);
+    if (list.length > 5) list = list.slice(0, 5);
+    localStorage.setItem('st_ip_history', JSON.stringify(list));
+  }
+};
+
+/* ==================== 主题切换 ==================== */
+function applyTheme(t) {
+  if (t === 'dark') {
+    document.documentElement.classList.add('dark');
+    document.getElementById('themeBtn').textContent = '深色';
+  } else {
+    document.documentElement.classList.remove('dark');
+    document.getElementById('themeBtn').textContent = '浅色';
+  }
+  storage.setTheme(t);
+  // 重绘 Canvas
+  drawTarget();
+  drawBarChart();
+  drawLineChart();
+}
+
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const cur = storage.getTheme() === 'dark' ? 'light' : 'dark';
+  applyTheme(cur);
+});
+
+/* ==================== 音效（Web Audio API） ==================== */
+let audioCtx = null;
+function playHitSound(ring) {
+  if (!document.getElementById('soundToggle').checked) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    // 频率公式：环1=880Hz 最高,环5=220Hz 最低
+    const freq = 880 - (ring - 1) * 165;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.3);
+  } catch(e) { console.warn('音效播放失败', e); }
+}
+
+document.getElementById('soundToggle').addEventListener('change', (e) => {
+  storage.setSound(e.target.checked);
+});
+
+/* ==================== Tab 切换 ==================== */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('page-' + tab.dataset.tab).classList.add('active');
+    // 切换到分析页时重绘图表
+    if (tab.dataset.tab === 'analysis') {
+      drawBarChart();
+      drawLineChart();
+    }
+  });
+});
+
+/* ==================== REST API 调用 ==================== */
+async function apiGet(path) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    const res = await fetch(`http://${state.ip}${path}`, { signal: ctrl.signal });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+async function apiGetJson(path) {
+  const res = await apiGet(path);
+  return res.json();
+}
+async function apiPost(path) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000);
+  try {
+    const res = await fetch(`http://${state.ip}${path}`, { method: 'POST', signal: ctrl.signal });
+    if (!res.ok) throw new Error('API 错误: ' + res.status);
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ==================== 连接管理 ==================== */
+function setStatus(type, text) {
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  dot.className = 'status-dot' + (type === 'connected' ? ' connected' : type === 'error' ? ' error' : '');
+  txt.textContent = text;
+  state.connected = type === 'connected';
+  updateTrainButtons();
+}
+
+async function connect() {
+  const ip = document.getElementById('ipInput').value.trim();
+  if (!ip) { alert('请输入设备 IP'); return; }
+  // 防重复点击：连接中忽略后续请求
+  if (state.connecting) return;
+  state.connecting = true;
+  const btn = document.getElementById('connectBtn');
+  btn.disabled = true;
+  btn.textContent = '连接中\u2026';
+  state.ip = ip;
+  setStatus('', '连接中...');
+  try {
+    // 第一步：先用轻量级 /api/ping 测试连通性
+    try {
+      await apiGetJson('/api/ping');
+    } catch(pingErr) {
+      // ping 失败，给出详细的排查指引
+      setStatus('error', '连接失败');
+      let reason = '无法连接到设备 ' + ip;
+      let detail = '';
+      if (pingErr.name === 'AbortError') {
+        detail = '设备 5 秒内未响应，可能原因：\n\n' +
+          '1. Windows 防火墙阻止了连接（最常见！）\n' +
+          '   → 请在 Windows 防火墙中允许 80 端口入站\n' +
+          '   → 或暂时关闭防火墙测试\n\n' +
+          '2. 设备 IP 地址错误\n' +
+          '   → 请核对 TFT 屏幕显示的 IP\n\n' +
+          '3. 设备与电脑不在同一 WiFi\n' +
+          '   → 请确认两者连接的是同一个路由器';
+      } else if (pingErr instanceof TypeError) {
+        detail = '网络层无法到达设备，可能原因：\n\n' +
+          '1. Windows 防火墙阻止了 80 端口（最常见！）\n' +
+          '   → 临时关闭防火墙测试：控制面板→Windows Defender 防火墙→关闭\n\n' +
+          '2. 电脑/手机与设备不在同一 WiFi 网络\n' +
+          '   → 确认电脑和设备连的是同一个路由器\n' +
+          '   → 检查电脑是否连了 VPN/代理\n\n' +
+          '3. 设备 IP 地址错误\n' +
+          '   → 请核对 TFT 屏幕显示的 IP\n\n' +
+          '4. 设备处于配网模式\n' +
+          '   → 设备 TFT 应显示 IP，若显示"配网"则需先配网\n\n' +
+          '5. 验证方法：在浏览器地址栏直接访问\n' +
+          '   http://' + ip + '/\n' +
+          '   若能打开页面说明设备正常，问题在 CORS 或防火墙';
+      } else {
+        detail = pingErr.message || pingErr.name;
+      }
+      alert(reason + '\n\n' + detail);
+      return;
+    }
+    // ping 成功 = 设备可达，立即建立 WebSocket
+    storage.addIpHistory(ip);
+    refreshIpHistory();
+    connectWS();
+    // 标记已连接（WebSocket 会持续推送状态）
+    setStatus('connected', '已连接 ' + ip);
+    // 尝试通过 HTTP 获取初始状态（非关键，失败不影响连接）
+    try {
+      const sd = await apiGetJson('/api/state');
+      if (sd) {
+        state.stateData = { ...state.stateData, ...sd };
+      }
+    } catch(e) {
+      console.warn('[connect] /api/state 获取失败，等待 WebSocket 推送:', e.message);
+      setStatus('connected', '已连接(等待数据)');
+    }
+    try {
+      state.players = await apiGetJson('/api/players');
+    } catch(e) { state.players = []; }
+    // 渲染界面
+    renderAll();
+    if (state.stateData.history && state.stateData.history.length > 0 && !state.timerRunning) {
+      startTimer();
+    }
+  } catch(e) {
+    // 仅在 ping 成功后的非预期异常时降级处理，不弹 alert
+    console.warn('[connect] 非预期异常:', e.message || e.name);
+    setStatus('connected', '已连接 ' + ip);
+  } finally {
+    state.connecting = false;
+    btn.disabled = false;
+    btn.textContent = '连接';
+  }
+}
+
+document.getElementById('connectBtn').addEventListener('click', connect);
+document.getElementById('ipInput').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') connect();
+});
+
+/* ==================== WebSocket ==================== */
+function connectWS() {
+  if (state.ws) { try { state.ws.close(); } catch(e){} }
+  try {
+    // WebSocket 与 HTTP 共用 80 端口（AsyncWebSocket 附加到同一 server）
+    const wsUrl = `ws://${state.ip}/ws`;
+    state.ws = new WebSocket(wsUrl);
+    state.ws.onopen = () => {
+      console.log('WebSocket 已连接');
+      if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+    };
+    state.ws.onmessage = (ev) => {
+      try {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'hit') {
+          // 单次命中事件
+          handleHit(msg.ring, msg.score);
+        } else if (msg.type === 'state') {
+          // 全量状态更新
+          state.stateData = msg.data;
+          // 解析训练模式字段
+          if (msg.data) {
+            if (msg.data.trainState !== undefined) {
+              const prevState = state.trainState;
+              state.trainState = msg.data.trainState;
+              state.shotIndex = msg.data.shotIndex || 0;
+              state.remainingShots = (msg.data.remainingShots !== undefined) ? msg.data.remainingShots : 10;
+              state.trainTotalScore = msg.data.trainTotalScore || 0;
+              state.trainHitCount = msg.data.trainHitCount || 0;
+              handleTrainStateChange(prevState);
+            }
+            renderAll();
+          }
+        }
+      } catch(e) { console.warn('WebSocket 消息解析失败', e); }
+    };
+    state.ws.onclose = () => {
+      console.log('WebSocket 断开,3 秒后重连');
+      setStatus('', '已断开,重连中...');
+      if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
+      state.reconnectTimer = setTimeout(() => {
+        if (state.ip) connectWS();
+      }, 3000);
+    };
+    state.ws.onerror = (e) => {
+      console.warn('WebSocket 错误', e);
+    };
+  } catch(e) {
+    console.warn('WebSocket 连接失败', e);
+  }
+}
+
+/* ==================== 命中事件处理 ==================== */
+function handleHit(ring, score) {
+  // 更新本地状态
+  if (ring >= 1 && ring <= 5) {
+    state.stateData.ringCounts[ring - 1] = (state.stateData.ringCounts[ring - 1] || 0) + 1;
+  }
+  state.stateData.score += score;
+  state.stateData.totalHits += 1;
+  if (state.stateData.score > state.stateData.bestScore) {
+    state.stateData.bestScore = state.stateData.score;
+  }
+  state.stateData.history.push({ ring, score, ts: Date.now() });
+  if (state.stateData.player && state.players.length > 0) {
+    const p = state.players.find(x => x.name === state.stateData.player);
+    if (p) {
+      p.score = state.stateData.score;
+      if (state.stateData.score > p.bestScore) p.bestScore = state.stateData.score;
+      p.totalHits = state.stateData.totalHits;
+    }
+  }
+  // 播放音效
+  playHitSound(ring);
+  // 靶环高亮
+  highlightRing(ring);
+  // 启动计时器
+  if (!state.timerRunning) startTimer();
+  // 更新界面
+  renderLive();
+}
+
+function highlightRing(ring) {
+  state.highlightRing = ring;
+  drawTarget();
+  if (state.highlightTimeout) clearTimeout(state.highlightTimeout);
+  state.highlightTimeout = setTimeout(() => {
+    state.highlightRing = 0;
+    drawTarget();
+  }, 1500);
+}
+
+/* ==================== 训练计时器 ==================== */
+function startTimer() {
+  if (state.timerRunning) return;
+  state.timerRunning = true;
+  state.timerStart = Date.now() - (state.stateData.totalHits > 0 ? (state.stateData.history[0] ? (Date.now() - state.stateData.history[0].ts) : 0) : 0);
+  // 简化:从首次命中开始计时,若已有历史则按首条时间戳
+  if (state.stateData.history && state.stateData.history.length > 0) {
+    state.timerStart = state.stateData.history[0].ts;
+  } else {
+    state.timerStart = Date.now();
+  }
+  state.timerInterval = setInterval(updateTimer, 1000);
+  updateTimer();
+}
+function updateTimer() {
+  const elapsed = Math.floor((Date.now() - state.timerStart) / 1000);
+  const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const ss = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('timerDisplay').textContent = `${mm}:${ss}`;
+}
+function stopTimer() {
+  state.timerRunning = false;
+  if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+}
+
+/* ==================== 训练模式 ==================== */
+function updateTrainButtons() {
+  const startBtn = document.getElementById('trainStartBtn');
+  const finishBtn = document.getElementById('trainFinishBtn');
+  if (!startBtn || !finishBtn) return;
+  if (state.trainState === 1) {
+    startBtn.disabled = true;
+    finishBtn.disabled = false;
+  } else {
+    finishBtn.disabled = true;
+    startBtn.disabled = !state.connected;
+  }
+}
+
+function handleTrainStateChange(prevState) {
+  const statePanel = document.getElementById('trainStatePanel');
+  const resultPanel = document.getElementById('trainResultPanel');
+  if (state.trainState === 1) {
+    // running
+    statePanel.style.display = 'block';
+    resultPanel.style.display = 'none';
+    renderTrainState();
+  } else if (state.trainState === 2) {
+    // finished
+    statePanel.style.display = 'none';
+    resultPanel.style.display = 'block';
+    renderTrainResult();
+  } else {
+    // idle
+    statePanel.style.display = 'none';
+    resultPanel.style.display = 'none';
+  }
+  updateTrainButtons();
+}
+
+function renderTrainState() {
+  document.getElementById('trainRemaining').textContent = state.remainingShots + ' / 10';
+  document.getElementById('trainShotIndex').textContent = '第 ' + (state.shotIndex + 1) + ' 次射击';
+  document.getElementById('trainScore').textContent = state.trainTotalScore;
+}
+
+function renderTrainResult() {
+  document.getElementById('resultScore').textContent = state.trainTotalScore;
+  document.getElementById('resultHits').textContent = state.trainHitCount + ' / 10';
+  const total = state.shotIndex > 0 ? state.shotIndex : 10;
+  const rate = total > 0 ? Math.round((state.trainHitCount / total) * 100) : 0;
+  document.getElementById('resultRate').textContent = rate + '%';
+}
+
+function showRuleModal() {
+  document.getElementById('ruleMask').classList.add('show');
+}
+function hideRuleModal() {
+  document.getElementById('ruleMask').classList.remove('show');
+}
+
+async function startTraining() {
+  if (!state.connected) { alert('未连接设备'); return; }
+  try {
+    await apiPost('/api/train/start');
+    state.trainState = 1;
+    state.shotIndex = 0;
+    state.remainingShots = 10;
+    state.trainTotalScore = 0;
+    state.trainHitCount = 0;
+    handleTrainStateChange();
+  } catch(e) {
+    // 构建详细的排查信息
+    let detail = '';
+    if (e.name === 'AbortError') {
+      detail = '设备 5 秒内未响应。可能原因：\n\n' +
+        '1. 设备正在播报语音，主循环暂时阻塞\n' +
+        '   \u2192 请等待语音播报结束后重试\n' +
+        '2. 设备已重启（watchdog 或手动复位）\n' +
+        '   \u2192 重启期间 HTTP 服务器约 15 秒后才就绪\n' +
+        '   \u2192 请等待设备 TFT 显示 IP 后再操作\n' +
+        '3. 设备 IP 已变更（路由器重新分配）\n' +
+        '   \u2192 请核对 TFT 屏幕显示的 IP，重新输入连接';
+    } else if (e instanceof TypeError) {
+      // Failed to fetch：网络层无法到达
+      detail = '无法连接到设备。可能原因：\n\n' +
+        '1. 设备已重启（之前的 watchdog 问题），重启期间 HTTP 服务器约 15 秒后才就绪\n' +
+        '   \u2192 请等待设备 TFT 显示 IP 后再操作\n' +
+        '2. 设备 IP 已变更（路由器重新分配）\n' +
+        '   \u2192 请核对 TFT 屏幕显示的 IP，重新输入连接\n' +
+        '3. 设备与电脑不在同一 WiFi\n' +
+        '4. Windows 防火墙阻止了 80 端口';
+    } else {
+      detail = e.message;
+    }
+    // 尝试验证设备是否在线
+    try {
+      await apiGetJson('/api/ping');
+      // ping 成功但 POST 失败，可能是临时问题
+      alert('开始训练失败，但设备仍在线。\n\n' + detail + '\n\n确定');
+    } catch(pingErr) {
+      // ping 也失败，设备可能已离线
+      setStatus('error', '设备无响应');
+      alert('开始训练失败，设备无响应。\n\n' + detail + '\n\n请检查设备 TFT 屏幕显示的 IP 是否仍为 ' + state.ip +
+        '\n\n确定');
+    }
+  }
+}
+
+async function finishTraining() {
+  if (!state.connected) { alert('未连接设备'); return; }
+  try {
+    await apiPost('/api/train/finish');
+    // 状态由 WebSocket 推送更新
+  } catch(e) { alert('结束训练失败: ' + e.message); }
+}
+
+document.getElementById('trainStartBtn').addEventListener('click', () => {
+  if (!state.connected) { alert('未连接设备'); return; }
+  if (state.trainState === 1) return;
+  showRuleModal();
+});
+
+document.getElementById('ruleConfirmBtn').addEventListener('click', () => {
+  hideRuleModal();
+  startTraining();
+});
+
+document.getElementById('ruleCancelBtn').addEventListener('click', hideRuleModal);
+
+document.getElementById('trainFinishBtn').addEventListener('click', () => {
+  if (state.trainState !== 1) return;
+  finishTraining();
+});
+
+document.getElementById('trainAgainBtn').addEventListener('click', () => {
+  if (!state.connected) { alert('未连接设备'); return; }
+  startTraining();
+});
+
+/* ==================== 靶环 Canvas 绘制 ==================== */
+function drawTarget() {
+  const canvas = document.getElementById('targetCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const cx = w / 2, cy = h / 2;
+  const maxR = Math.min(cx, cy) - 8;
+  // 获取主题色
+  const style = getComputedStyle(document.documentElement);
+  const bg = style.getPropertyValue('--bg').trim();
+  const fg = style.getPropertyValue('--fg').trim();
+  const border = style.getPropertyValue('--border').trim();
+  const muted = style.getPropertyValue('--muted').trim();
+  const highlight = style.getPropertyValue('--highlight').trim();
+  ctx.clearRect(0, 0, w, h);
+  // 背景
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  // 从外到内绘制 5 环
+  for (let i = 5; i >= 1; i--) {
+    const r = Math.max(8, maxR * (i / 5));
+    // 高亮当前命中环
+    if (state.highlightRing === i) {
+      ctx.fillStyle = highlight;
+    } else {
+      ctx.fillStyle = (i % 2 === 0) ? bg : 'rgba(125,125,125,0.15)';
+    }
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // 环号标签
+    ctx.fillStyle = muted;
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(i), cx, cy - r + 14);
+  }
+  // 中心点
+  ctx.fillStyle = fg;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/* ==================== 柱状图 Canvas 绘制 ==================== */
+function drawBarChart() {
+  const canvas = document.getElementById('barCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const style = getComputedStyle(document.documentElement);
+  const bg = style.getPropertyValue('--bg').trim();
+  const fg = style.getPropertyValue('--fg').trim();
+  const border = style.getPropertyValue('--border').trim();
+  const accent = style.getPropertyValue('--accent').trim();
+  const muted = style.getPropertyValue('--muted').trim();
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  const counts = state.stateData.ringCounts || [0,0,0,0,0];
+  const maxC = Math.max(1, ...counts);
+  const padL = 40, padB = 30, padT = 12, padR = 12;
+  const chartW = w - padL - padR;
+  const chartH = h - padB - padT;
+  const barW = chartW / 5 * 0.6;
+  const gap = chartW / 5 * 0.4;
+  // Y 轴
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + chartH);
+  ctx.lineTo(padL + chartW, padT + chartH);
+  ctx.stroke();
+  // Y 轴刻度
+  ctx.fillStyle = muted;
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + chartH - (chartH * i / 4);
+    const val = Math.round(maxC * i / 4);
+    ctx.fillText(String(val), padL - 4, y + 3);
+    ctx.strokeStyle = border;
+    ctx.setLineDash([2,2]);
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(padL + chartW, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // 柱子
+  for (let i = 0; i < 5; i++) {
+    const x = padL + i * (barW + gap) + gap / 2;
+    const bh = (counts[i] / maxC) * chartH;
+    ctx.fillStyle = accent;
+    ctx.fillRect(x, padT + chartH - bh, barW, bh);
+    // 数值
+    ctx.fillStyle = fg;
+    ctx.font = '11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(counts[i]), x + barW / 2, padT + chartH - bh - 4);
+    // X 轴标签
+    ctx.fillStyle = muted;
+    ctx.fillText('环' + (i + 1), x + barW / 2, padT + chartH + 16);
+  }
+}
+
+/* ==================== 折线图 Canvas 绘制 ==================== */
+function drawLineChart() {
+  const canvas = document.getElementById('lineCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const style = getComputedStyle(document.documentElement);
+  const bg = style.getPropertyValue('--bg').trim();
+  const fg = style.getPropertyValue('--fg').trim();
+  const border = style.getPropertyValue('--border').trim();
+  const accent = style.getPropertyValue('--accent').trim();
+  const muted = style.getPropertyValue('--muted').trim();
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  const history = state.stateData.history || [];
+  const padL = 40, padB = 30, padT = 12, padR = 12;
+  const chartW = w - padL - padR;
+  const chartH = h - padB - padT;
+  // 坐标轴
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, padT + chartH);
+  ctx.lineTo(padL + chartW, padT + chartH);
+  ctx.stroke();
+  if (history.length === 0) {
+    ctx.fillStyle = muted;
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('暂无数据', padL + chartW / 2, padT + chartH / 2);
+    return;
+  }
+  // 计算累计得分
+  let cum = 0;
+  const points = history.map(h => { cum += h.score; return cum; });
+  const maxV = Math.max(1, ...points);
+  const n = points.length;
+  // Y 轴刻度
+  ctx.fillStyle = muted;
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + chartH - (chartH * i / 4);
+    const val = Math.round(maxV * i / 4);
+    ctx.fillText(String(val), padL - 4, y + 3);
+    ctx.setLineDash([2,2]);
+    ctx.beginPath();
+    ctx.moveTo(padL, y);
+    ctx.lineTo(padL + chartW, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // 折线
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  points.forEach((v, i) => {
+    const x = padL + (n === 1 ? chartW / 2 : (i / (n - 1)) * chartW);
+    const y = padT + chartH - (v / maxV) * chartH;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  // 数据点
+  ctx.fillStyle = accent;
+  points.forEach((v, i) => {
+    const x = padL + (n === 1 ? chartW / 2 : (i / (n - 1)) * chartW);
+    const y = padT + chartH - (v / maxV) * chartH;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  // X 轴标签
+  ctx.fillStyle = muted;
+  ctx.textAlign = 'center';
+  ctx.fillText('命中次数', padL + chartW / 2, padT + chartH + 18);
+}
+
+/* ==================== 界面渲染 ==================== */
+function renderAll() {
+  renderLive();
+  renderAnalysis();
+  renderPlayers();
+}
+
+function renderLive() {
+  const sd = state.stateData || {};
+  // 分数
+  document.getElementById('currentScore').textContent = sd.score || 0;
+  document.getElementById('bestScore').textContent = '最佳: ' + (sd.bestScore || 0);
+  // 环卡片
+  const rc = document.getElementById('ringCards');
+  rc.innerHTML = '';
+  for (let i = 0; i < 5; i++) {
+    const div = document.createElement('div');
+    div.className = 'card ring-card' + (state.highlightRing === (i + 1) ? ' active' : '');
+    div.innerHTML = `
+      <div class="ring-num">环${i + 1}</div>
+      <div class="ring-score">${RING_SCORES[i]}</div>
+      <div class="ring-count">命中 ${sd.ringCounts ? (sd.ringCounts[i] || 0) : 0}</div>
+    `;
+    rc.appendChild(div);
+  }
+  // 命中日志
+  const log = document.getElementById('hitLog');
+  const hist = sd.history || [];
+  if (hist.length === 0) {
+    log.innerHTML = '<li class="empty-tip">暂无命中记录</li>';
+  } else {
+    const recent = hist.slice(-10).reverse();
+    log.innerHTML = recent.map(h => {
+      const d = new Date(h.ts);
+      const t = d.toLocaleTimeString('zh-CN', { hour12: false });
+      return `<li><span class="log-ring">环${h.ring} (+${h.score})</span><span class="log-time">${t}</span></li>`;
+    }).join('');
+  }
+  // 选手下拉
+  renderPlayerSelect();
+  // 排行榜
+  renderRank();
+  // 重绘靶环
+  drawTarget();
+}
+
+function renderPlayerSelect() {
+  const sel = document.getElementById('playerSelect');
+  const cur = state.stateData.player;
+  sel.innerHTML = '';
+  if (state.players.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = '无选手';
+    sel.appendChild(opt);
+    return;
+  }
+  state.players.forEach((p, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = p.name + (p.name === cur ? ' (当前)' : '');
+    if (p.name === cur) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function renderRank() {
+  const body = document.getElementById('rankBody');
+  if (state.players.length === 0) {
+    body.innerHTML = '<tr><td colspan="4" class="empty-tip">暂无选手</td></tr>';
+    return;
+  }
+  const sorted = [...state.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+  body.innerHTML = sorted.map((p, i) => `
+    <tr>
+      <td>${i + 1}. ${p.name}</td>
+      <td>${p.score || 0}</td>
+      <td>${p.bestScore || 0}</td>
+      <td>${p.totalHits || 0}</td>
+    </tr>
+  `).join('');
+}
+
+function renderAnalysis() {
+  const sd = state.stateData || {};
+  const counts = sd.ringCounts || [0,0,0,0,0];
+  const history = sd.history || [];
+  const total = counts.reduce((a, b) => a + b, 0);
+  const totalScore = history.reduce((a, h) => a + h.score, 0);
+  const avg = total > 0 ? (totalScore / total).toFixed(2) : '0';
+  // 最高单环（命中次数最多的环）
+  let maxRingIdx = 0, maxRingCount = 0;
+  counts.forEach((c, i) => { if (c > maxRingCount) { maxRingCount = c; maxRingIdx = i; } });
+  const ring1Rate = total > 0 ? ((counts[0] / total) * 100).toFixed(1) : '0';
+  // 统计卡片
+  const sc = document.getElementById('statCards');
+  sc.innerHTML = `
+    <div class="card stat-card"><div class="stat-value">${total}</div><div class="stat-label">总命中</div></div>
+    <div class="card stat-card"><div class="stat-value">${totalScore}</div><div class="stat-label">总分</div></div>
+    <div class="card stat-card"><div class="stat-value">${sd.bestScore || 0}</div><div class="stat-label">最佳</div></div>
+    <div class="card stat-card"><div class="stat-value">${avg}</div><div class="stat-label">平均每命中</div></div>
+    <div class="card stat-card"><div class="stat-value">环${maxRingIdx + 1} (${maxRingCount})</div><div class="stat-label">最高单环</div></div>
+    <div class="card stat-card"><div class="stat-value">${ring1Rate}%</div><div class="stat-label">环1命中率</div></div>
+  `;
+  // 分布占比表
+  const db = document.getElementById('distBody');
+  db.innerHTML = counts.map((c, i) => {
+    const rate = total > 0 ? ((c / total) * 100).toFixed(1) : '0.0';
+    return `<tr><td>环${i + 1}</td><td>${RING_SCORES[i]}</td><td>${c}</td><td>${rate}%</td></tr>`;
+  }).join('');
+  // 重绘图表
+  drawBarChart();
+  drawLineChart();
+}
+
+function renderPlayers() {
+  const body = document.getElementById('playerTableBody');
+  if (state.players.length === 0) {
+    body.innerHTML = '<tr><td colspan="5" class="empty-tip">暂无选手</td></tr>';
+    return;
+  }
+  body.innerHTML = state.players.map((p, i) => `
+    <tr>
+      <td>${p.name}</td>
+      <td>${p.score || 0}</td>
+      <td>${p.bestScore || 0}</td>
+      <td>${p.totalHits || 0}</td>
+      <td><button onclick="switchPlayer(${i})">切换</button></td>
+    </tr>
+  `).join('');
+}
+
+/* ==================== 选手操作 ==================== */
+window.switchPlayer = async function(idx) {
+  if (!state.connected) { alert('未连接设备'); return; }
+  try {
+    await apiPost(`/api/player?index=${idx}`);
+    const sd = await apiGetJson('/api/state');
+    state.stateData = sd;
+    try {
+      const pl = await apiGetJson('/api/players');
+      state.players = pl;
+    } catch(e) {}
+    // 切换选手后重置计时器
+    stopTimer();
+    document.getElementById('timerDisplay').textContent = '00:00';
+    if (state.stateData.history && state.stateData.history.length > 0) startTimer();
+    renderAll();
+  } catch(e) { alert('切换失败: ' + e.message); }
+};
+
+document.getElementById('playerSelect').addEventListener('change', (e) => {
+  if (e.target.value !== '') switchPlayer(parseInt(e.target.value));
+});
+
+document.getElementById('addPlayerBtn').addEventListener('click', async () => {
+  const name = document.getElementById('newPlayerName').value.trim();
+  if (!name) { alert('请输入选手姓名'); return; }
+  if (!state.connected) { alert('未连接设备'); return; }
+  try {
+    await apiPost(`/api/player?name=${encodeURIComponent(name)}`);
+    document.getElementById('newPlayerName').value = '';
+    const pl = await apiGetJson('/api/players');
+    state.players = pl;
+    renderAll();
+  } catch(e) { alert('添加失败: ' + e.message); }
+});
+
+/* ==================== 撤销/清零 ==================== */
+document.getElementById('undoBtn').addEventListener('click', async () => {
+  if (!state.connected) { alert('未连接设备'); return; }
+  try {
+    await apiPost('/api/undo');
+    const sd = await apiGetJson('/api/state');
+    state.stateData = sd;
+    renderAll();
+  } catch(e) { alert('撤销失败: ' + e.message); }
+});
+
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  if (!state.connected) { alert('未连接设备'); return; }
+  showConfirm('确认清零当前选手数据?', async () => {
+    try {
+      await apiPost('/api/reset');
+      const sd = await apiGetJson('/api/state');
+      state.stateData = sd;
+      stopTimer();
+      document.getElementById('timerDisplay').textContent = '00:00';
+      renderAll();
+    } catch(e) { alert('清零失败: ' + e.message); }
+  });
+});
+
+/* ==================== 导出 CSV ==================== */
+document.getElementById('exportBtn').addEventListener('click', () => {
+  if (!state.connected) { alert('未连接设备'); return; }
+  // 直接访问 /api/export.csv 下载,服务端返回带 BOM 的 CSV
+  window.open(`http://${state.ip}/api/export.csv`, '_blank');
+});
+
+/* ==================== 清空所有 ==================== */
+document.getElementById('clearAllBtn').addEventListener('click', () => {
+  if (!state.connected) { alert('未连接设备'); return; }
+  showConfirm('确认清空所有选手数据?此操作不可恢复!', async () => {
+    try {
+      await apiPost('/api/clearAll');
+      const sd = await apiGetJson('/api/state');
+      state.stateData = sd;
+      try {
+        const pl = await apiGetJson('/api/players');
+        state.players = pl;
+      } catch(e) { state.players = []; }
+      stopTimer();
+      document.getElementById('timerDisplay').textContent = '00:00';
+      renderAll();
+    } catch(e) { alert('清空失败: ' + e.message); }
+  });
+});
+
+/* ==================== 确认弹窗 ==================== */
+function showConfirm(text, onYes) {
+  document.getElementById('confirmText').textContent = text;
+  document.getElementById('confirmMask').classList.add('show');
+  const yes = document.getElementById('confirmYes');
+  const no = document.getElementById('confirmNo');
+  const cleanup = () => {
+    document.getElementById('confirmMask').classList.remove('show');
+    yes.onclick = null;
+    no.onclick = null;
+  };
+  yes.onclick = () => { cleanup(); onYes(); };
+  no.onclick = cleanup;
+}
+
+/* ==================== IP 历史记录 ==================== */
+function refreshIpHistory() {
+  const sel = document.getElementById('ipHistory');
+  const list = storage.getIpHistory();
+  sel.innerHTML = '<option value="">历史</option>';
+  list.forEach(ip => {
+    const opt = document.createElement('option');
+    opt.value = ip;
+    opt.textContent = ip;
+    sel.appendChild(opt);
+  });
+}
+document.getElementById('ipHistory').addEventListener('change', (e) => {
+  if (e.target.value) {
+    document.getElementById('ipInput').value = e.target.value;
+  }
+});
+
+/* ==================== 扫码功能 ==================== */
+document.getElementById('scanBtn').addEventListener('click', startScan);
+document.getElementById('scanCloseBtn').addEventListener('click', stopScan);
+
+async function startScan() {
+  document.getElementById('scanModal').classList.add('show');
+  document.getElementById('scanTip').textContent = '正在启动摄像头...';
+  try {
+    state.scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const video = document.getElementById('scanVideo');
+    video.srcObject = state.scanStream;
+    await video.play();
+    state.scanRunning = true;
+    document.getElementById('scanTip').textContent = '将二维码对准摄像头';
+    scanLoop();
+  } catch(e) {
+    document.getElementById('scanTip').textContent = '摄像头启动失败: ' + e.message;
+  }
+}
+
+function stopScan() {
+  state.scanRunning = false;
+  document.getElementById('scanModal').classList.remove('show');
+  if (state.scanStream) {
+    state.scanStream.getTracks().forEach(t => t.stop());
+    state.scanStream = null;
+  }
+}
+
+// 扫码解码循环
+async function scanLoop() {
+  if (!state.scanRunning) return;
+  const video = document.getElementById('scanVideo');
+  const canvas = document.getElementById('scanCanvas');
+  const ctx = canvas.getContext('2d');
+  if (video.readyState === video.HAVE_ENOUGH_DATA) {
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    // 优先使用原生 BarcodeDetector
+    if ('BarcodeDetector' in window) {
+      try {
+        const detector = new BarcodeDetector();
+        const codes = await detector.detect(imageData);
+        if (codes.length > 0) {
+          const text = codes[0].rawValue;
+          handleScanResult(text);
+          return;
+        }
+      } catch(e) { /* 失败则走 jsQR */ }
+    }
+    // Fallback: 使用 jsQR
+    if (window.jsQR) {
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+      if (code) {
+        handleScanResult(code.data);
+        return;
+      }
+    } else if (!window._jsqrLoading) {
+      // 动态加载 jsQR
+      window._jsqrLoading = true;
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+      script.onload = () => { window._jsqrLoading = false; };
+      document.head.appendChild(script);
+    }
+  }
+  requestAnimationFrame(scanLoop);
+}
+
+function handleScanResult(text) {
+  // 从二维码内容提取 IP（支持纯 IP 或 URL）
+  let ip = text.trim();
+  const m = ip.match(/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/);
+  if (m) ip = m[1];
+  document.getElementById('ipInput').value = ip;
+  document.getElementById('scanTip').textContent = '识别成功: ' + ip;
+  stopScan();
+  // 自动连接
+  connect();
+}
+
+/* ==================== 响应式 Canvas ==================== */
+function resizeCanvases() {
+  // 柱状图和折线图按容器宽度自适应
+  ['barCanvas', 'lineCanvas'].forEach(id => {
+    const c = document.getElementById(id);
+    if (c) {
+      const parent = c.parentElement;
+      const w = Math.min(600, parent.clientWidth - 28);
+      c.style.width = w + 'px';
+    }
+  });
+}
+window.addEventListener('resize', () => {
+  drawTarget();
+  drawBarChart();
+  drawLineChart();
+});
+
+/* ==================== 初始化 ==================== */
+function init() {
+  // 主题
+  applyTheme(storage.getTheme());
+  // 音效开关
+  document.getElementById('soundToggle').checked = storage.getSound();
+  // IP 历史
+  refreshIpHistory();
+  // 自动填充上次连接的 IP（独立 HTML 应用便捷性）
+  const lastIp = storage.getIpHistory()[0];
+  if (lastIp) {
+    document.getElementById('ipInput').value = lastIp;
+  }
+  // 初始绘制
+  drawTarget();
+  drawBarChart();
+  drawLineChart();
+  // 空状态渲染
+  renderLive();
+  renderPlayers();
+  renderAnalysis();
+  // 训练按钮初始状态
+  updateTrainButtons();
+}
+init();
+</script>
+</body>
+</html>
